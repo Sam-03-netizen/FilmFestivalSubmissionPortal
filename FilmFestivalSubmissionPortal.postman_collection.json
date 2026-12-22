@@ -1,0 +1,804 @@
+{
+  "info": {
+    "name": "Film Festival Submission Portal - Lab 02",
+    "description": "Run requests in order with the Postman Collection Runner. Each run generates a new profile email and reuses it for the duplicate-email check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Create profile",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Mira Sen\",\"email\":\"{{testEmail}}\",\"bio\":\"Independent documentary filmmaker\",\"tags\":[\"documentary\"]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.collectionVariables.set(\"testEmail\",\"mira-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000)+\"@example.test\");"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); }); pm.test(\"Capture generated profile ID\", function () { var id=Number(pm.response.json().id); pm.expect(id).to.be.greaterThan(0); pm.collectionVariables.set(\"profileId\", id); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Duplicate email returns conflict",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Duplicate\",\"email\":\"{{testEmail}}\",\"bio\":\"Duplicate check\",\"tags\":[]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 409 for duplicate email\", function () { pm.response.to.have.status(409); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 List profiles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Profiles response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Get profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "{{profileId}}"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Returned profile ID matches profileId\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Replace profile",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "{{profileId}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Mira Sen\",\"email\":\"{{testEmail}}\",\"bio\":\"Independent documentary filmmaker\",\"tags\":[\"documentary\"]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PUT preserves the profile ID\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Patch profile",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "{{profileId}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Mira Sen Updated\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PATCH changes the name and preserves omitted bio\", function () { pm.expect(pm.response.json().name).to.eql(\"Mira Sen Updated\"); pm.expect(pm.response.json().bio).to.eql(\"Independent documentary filmmaker\"); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Search profiles exact tag ignoring case",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "tag",
+              "value": "DoCuMeNtArY"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Case-insensitive exact profile tag has results\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Search profiles with no matches",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/search?tag=no-such-tag",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "tag",
+              "value": "no-such-tag"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"No profile tag matches returns an empty array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty; });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Invalid profile input",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"\",\"email\":\"invalid-email\",\"bio\":\"bad\",\"tags\":[\"documentary\"]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 400 for invalid profile\", function () { pm.response.to.have.status(400); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Missing profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/profiles/99999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profiles",
+            "99999999"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 404 for missing profile\", function () { pm.response.to.have.status(404); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Create film entry",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"Short documentary about an evening market\",\"tags\":[\"short-film\"],\"ownerId\":{{profileId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); }); pm.test(\"Capture generated film ID and verify owner ID\", function () { var body=pm.response.json(); var id=Number(body.id); pm.expect(id).to.be.greaterThan(0); pm.expect(Number(body.ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); pm.collectionVariables.set(\"filmId\", id); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 List film entries",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Film entries response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Get film entry",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "{{filmId}}"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Returned film ID matches filmId\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"filmId\"))); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Replace film entry",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "{{filmId}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"Short documentary about an evening market\",\"tags\":[\"short-film\"],\"ownerId\":{{profileId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PUT preserves film ID and owner ID\", function () { var body=pm.response.json(); pm.expect(Number(body.id)).to.eql(Number(pm.collectionVariables.get(\"filmId\"))); pm.expect(Number(body.ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Patch film entry",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "{{filmId}}"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Night Market Updated\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PATCH changes title and preserves omitted fields\", function () { pm.expect(pm.response.json().title).to.eql(\"Night Market Updated\"); pm.expect(pm.response.json().synopsis).to.eql(\"Short documentary about an evening market\"); pm.expect(Number(pm.response.json().ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Search film entries exact tag ignoring case",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/search?tag=SHORT-FILM",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "tag",
+              "value": "SHORT-FILM"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Case-insensitive exact film tag has results\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Search films with no matches",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/search?tag=no-such-tag",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "tag",
+              "value": "no-such-tag"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"No film tag matches returns an empty array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty; });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Find films by existing owner",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/by-owner/{{profileId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "by-owner",
+            "{{profileId}}"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Owner response includes a film for profileId\", function () { var ownerId=Number(pm.collectionVariables.get(\"profileId\")); pm.expect(pm.response.json().some(function (film) { return Number(film.ownerId) === ownerId; })).to.eql(true); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Unknown owner lookup",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/by-owner/99999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "by-owner",
+            "99999999"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 404 for unknown owner\", function () { pm.response.to.have.status(404); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Invalid film input",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"\",\"synopsis\":\"bad\",\"tags\":[\"short-film\"],\"ownerId\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 400 for invalid film\", function () { pm.response.to.have.status(400); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Unknown owner on create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"unknown owner\",\"tags\":[\"short-film\"],\"ownerId\":99999999}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 404 for unknown owner on create\", function () { pm.response.to.have.status(404); });"
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Missing film",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/listings/99999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "listings",
+            "99999999"
+          ],
+          "query": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "pm.test(\"HTTP 404 for missing film\", function () { pm.response.to.have.status(404); });"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "profileId",
+      "value": ""
+    },
+    {
+      "key": "filmId",
+      "value": ""
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    }
+  ]
+}
