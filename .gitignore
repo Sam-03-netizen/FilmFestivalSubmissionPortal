@@ -1,0 +1,19 @@
+# Build output
+/target/
+
+# Local secrets and environment files
+.env
+.env.*
+*.local.properties
+application-local.properties
+application-secrets.properties
+*.secret
+*.pem
+*.key
+
+# IDE and OS files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
