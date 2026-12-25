@@ -2,18 +2,18 @@ package edu.sst.filmfestivalsubmissionportal.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
 
 import java.util.List;
 
 public class FilmEntryCreateRequest {
-    @NotBlank
+    @NotBlank @TrimmedSize(min = 2, max = 100)
     private String title;
-    @Size(max = 4000)
+    @NotBlank @TrimmedSize(min = 5, max = 1000)
     private String synopsis;
-    @NotNull
-    private List<@NotBlank String> tags;
+    @NotNull @Size(max = 10)
+    private List<@NotBlank @TrimmedSize(min = 1, max = 40) String> tags;
     @NotNull
     @Positive
     private Long ownerId;

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,12 +58,13 @@ class EntityRepositoryTests {
                 List.of("documentary", "DOCUMENTARY"));
         profileRepository.saveAndFlush(profile);
 
-        List<FilmmakerProfile> matches = profileRepository.findDistinctByTag("DoCuMeNtArY");
+        List<FilmmakerProfile> matches = profileRepository
+                .findDistinctByTag("DoCuMeNtArY", PageRequest.of(0, 10)).getContent();
 
         assertEquals(1, matches.size());
         assertEquals(profile.getId(), matches.get(0).getId());
-        assertTrue(profileRepository.findDistinctByTag("doc").isEmpty());
-        assertTrue(profileRepository.findDistinctByTag("no-match").isEmpty());
+        assertTrue(profileRepository.findDistinctByTag("doc", PageRequest.of(0, 10)).getContent().isEmpty());
+        assertTrue(profileRepository.findDistinctByTag("no-match", PageRequest.of(0, 10)).getContent().isEmpty());
     }
 
     @Test
@@ -72,12 +74,13 @@ class EntityRepositoryTests {
                 "Night Market", "Short documentary about an evening market",
                 List.of("short-film", "SHORT-FILM"), profile));
 
-        List<FilmEntry> matches = filmEntryRepository.findDistinctByTag("SHORT-FILM");
+        List<FilmEntry> matches = filmEntryRepository
+                .findDistinctByTag("SHORT-FILM", PageRequest.of(0, 10)).getContent();
 
         assertEquals(1, matches.size());
         assertEquals(film.getId(), matches.get(0).getId());
-        assertTrue(filmEntryRepository.findDistinctByTag("short").isEmpty());
-        assertTrue(filmEntryRepository.findDistinctByTag("no-match").isEmpty());
+        assertTrue(filmEntryRepository.findDistinctByTag("short", PageRequest.of(0, 10)).getContent().isEmpty());
+        assertTrue(filmEntryRepository.findDistinctByTag("no-match", PageRequest.of(0, 10)).getContent().isEmpty());
     }
 
     @Test
@@ -87,11 +90,12 @@ class EntityRepositoryTests {
                 "Night Market", "Short documentary about an evening market",
                 List.of("short-film"), profile));
 
-        List<FilmEntry> ownedFilms = filmEntryRepository.findByOwner_Id(profile.getId());
+        List<FilmEntry> ownedFilms = filmEntryRepository
+                .findByOwner_Id(profile.getId(), PageRequest.of(0, 10)).getContent();
 
         assertEquals(1, ownedFilms.size());
         assertEquals("Night Market", ownedFilms.get(0).getTitle());
-        assertTrue(filmEntryRepository.findByOwner_Id(-1L).isEmpty());
+        assertTrue(filmEntryRepository.findByOwner_Id(-1L, PageRequest.of(0, 10)).getContent().isEmpty());
     }
 
     @Test

@@ -4,11 +4,19 @@ import edu.sst.filmfestivalsubmissionportal.dto.FilmEntryCreateRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmEntryPatchRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmEntryReplaceRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmEntryResponse;
+import edu.sst.filmfestivalsubmissionportal.dto.FilmEntryPageResponse;
 import edu.sst.filmfestivalsubmissionportal.entity.FilmEntry;
 import edu.sst.filmfestivalsubmissionportal.entity.FilmmakerProfile;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmEntryRepository;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
+import edu.sst.filmfestivalsubmissionportal.exception.FilmEntryNotFoundException;
+import edu.sst.filmfestivalsubmissionportal.exception.FilmmakerProfileNotFoundException;
+import edu.sst.filmfestivalsubmissionportal.exception.InvalidRequestException;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,8 +42,8 @@ public class FilmEntryService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> findAll() {
-        return filmEntryRepository.findAll().stream().map(this::toResponse).toList();
+    public FilmEntryPageResponse findAll(int page, int size) {
+        return toPageResponse(filmEntryRepository.findAll(pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
@@ -58,37 +66,48 @@ public class FilmEntryService {
     public FilmEntryResponse patch(Long id, FilmEntryPatchRequest request) {
         FilmEntry entry = getEntry(id);
         if (request.isTitleProvided()) {
-            if (request.getTitle() == null) throw badRequest("title cannot be null");
+            if (request.getTitle() == null) throw new InvalidRequestException("title cannot be null");
             entry.setTitle(request.getTitle());
         }
         if (request.isSynopsisProvided()) entry.setSynopsis(request.getSynopsis());
         if (request.isTagsProvided()) entry.setTags(request.getTags());
         if (request.isOwnerIdProvided()) {
-            if (request.getOwnerId() == null) throw badRequest("ownerId cannot be null");
+            if (request.getOwnerId() == null) throw new InvalidRequestException("ownerId cannot be null");
             entry.setOwner(getOwner(request.getOwnerId()));
         }
         return toResponse(filmEntryRepository.saveAndFlush(entry));
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> searchByTag(String tag) {
-        return filmEntryRepository.findDistinctByTag(tag).stream().map(this::toResponse).toList();
+    public FilmEntryPageResponse searchByTag(String tag, int page, int size) {
+        return toPageResponse(filmEntryRepository.findDistinctByTag(tag, pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> findByOwnerId(Long ownerId) {
+    public FilmEntryPageResponse findByOwnerId(Long ownerId, int page, int size) {
         getOwner(ownerId);
-        return filmEntryRepository.findByOwner_Id(ownerId).stream().map(this::toResponse).toList();
+        return toPageResponse(filmEntryRepository.findByOwner_Id(ownerId, pageable(page, size)));
+    }
+
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+    }
+
+    private FilmEntryPageResponse toPageResponse(Page<FilmEntry> result) {
+        return new FilmEntryPageResponse(result.map(this::toResponse).getContent(),
+                result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages(),
+                result.getTotalElements() == 0 || result.isFirst(),
+                result.getTotalElements() == 0 || result.isLast());
     }
 
     private FilmEntry getEntry(Long id) {
         return filmEntryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Film entry not found"));
+                .orElseThrow(() -> new FilmEntryNotFoundException(id));
     }
 
     private FilmmakerProfile getOwner(Long ownerId) {
         return profileRepository.findById(ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Filmmaker profile not found"));
+                .orElseThrow(() -> new FilmmakerProfileNotFoundException(ownerId));
     }
 
     private FilmEntryResponse toResponse(FilmEntry entry) {
@@ -96,7 +115,4 @@ public class FilmEntryService {
                 List.copyOf(entry.getTags()), entry.getOwner().getId());
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 }

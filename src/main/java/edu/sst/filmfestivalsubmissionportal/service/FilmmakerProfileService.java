@@ -4,9 +4,18 @@ import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileCreateRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePatchRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileReplaceRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileResponse;
+import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePageResponse;
 import edu.sst.filmfestivalsubmissionportal.entity.FilmmakerProfile;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
+import edu.sst.filmfestivalsubmissionportal.exception.DuplicateFilmmakerProfileEmailException;
+import edu.sst.filmfestivalsubmissionportal.exception.FilmmakerProfileNotFoundException;
+import edu.sst.filmfestivalsubmissionportal.exception.InvalidRequestException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +26,7 @@ import java.util.Locale;
 
 @Service
 public class FilmmakerProfileService {
+    private static final String EMAIL_CONSTRAINT = "uk_filmmaker_profiles_email";
     private final FilmmakerProfileRepository profileRepository;
 
     public FilmmakerProfileService(FilmmakerProfileRepository profileRepository) {
@@ -32,8 +42,8 @@ public class FilmmakerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmmakerProfileResponse> findAll() {
-        return profileRepository.findAll().stream().map(this::toResponse).toList();
+    public FilmmakerProfilePageResponse findAll(int page, int size) {
+        return toPageResponse(profileRepository.findAll(pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
@@ -56,11 +66,11 @@ public class FilmmakerProfileService {
     public FilmmakerProfileResponse patch(Long id, FilmmakerProfilePatchRequest request) {
         FilmmakerProfile profile = getProfile(id);
         if (request.isNameProvided()) {
-            if (request.getName() == null) throw badRequest("name cannot be null");
+            if (request.getName() == null) throw new InvalidRequestException("name cannot be null");
             profile.setName(request.getName());
         }
         if (request.isEmailProvided()) {
-            if (request.getEmail() == null) throw badRequest("email cannot be null");
+            if (request.getEmail() == null) throw new InvalidRequestException("email cannot be null");
             checkEmailAvailable(request.getEmail(), id);
             profile.setEmail(request.getEmail());
         }
@@ -70,20 +80,31 @@ public class FilmmakerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmmakerProfileResponse> searchByTag(String tag) {
-        return profileRepository.findDistinctByTag(tag).stream().map(this::toResponse).toList();
+    public FilmmakerProfilePageResponse searchByTag(String tag, int page, int size) {
+        return toPageResponse(profileRepository.findDistinctByTag(tag, pageable(page, size)));
+    }
+
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+    }
+
+    private FilmmakerProfilePageResponse toPageResponse(Page<FilmmakerProfile> result) {
+        return new FilmmakerProfilePageResponse(result.map(this::toResponse).getContent(),
+                result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages(),
+                result.getTotalElements() == 0 || result.isFirst(),
+                result.getTotalElements() == 0 || result.isLast());
     }
 
     private FilmmakerProfile getProfile(Long id) {
         return profileRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Filmmaker profile not found"));
+                .orElseThrow(() -> new FilmmakerProfileNotFoundException(id));
     }
 
     private void checkEmailAvailable(String email, Long currentId) {
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         profileRepository.findByEmailIgnoreCase(normalized).ifPresent(existing -> {
             if (!existing.getId().equals(currentId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+                throw new DuplicateFilmmakerProfileEmailException(email);
             }
         });
     }
@@ -92,8 +113,23 @@ public class FilmmakerProfileService {
         try {
             return toResponse(profileRepository.saveAndFlush(profile));
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use", exception);
+            if (isEmailConstraintViolation(exception)) {
+                throw new DuplicateFilmmakerProfileEmailException(profile.getEmail());
+            }
+            throw exception;
         }
+    }
+
+    private boolean isEmailConstraintViolation(Throwable exception) {
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation
+                    && EMAIL_CONSTRAINT.equalsIgnoreCase(violation.getConstraintName())) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     private FilmmakerProfileResponse toResponse(FilmmakerProfile profile) {
@@ -101,7 +137,4 @@ public class FilmmakerProfileService {
                 profile.getBio(), List.copyOf(profile.getTags()));
     }
 
-    private ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 }

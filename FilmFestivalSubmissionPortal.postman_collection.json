@@ -1,792 +1,17 @@
 {
   "info": {
-    "name": "Film Festival Submission Portal - Lab 02",
-    "description": "Run requests in order with the Postman Collection Runner. Each run generates a new profile email and reuses it for the duplicate-email check.",
+    "name": "Film Festival Submission Portal - Lab 03",
+    "description": "Run in order with the Collection Runner. Lab 03 coverage includes validation, paginated collections, and centralized error responses. Unique emails and tags are generated per run; created records are left in the database.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "item": [
-    {
-      "name": "01 Create profile",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"name\":\"Mira Sen\",\"email\":\"{{testEmail}}\",\"bio\":\"Independent documentary filmmaker\",\"tags\":[\"documentary\"]}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.collectionVariables.set(\"testEmail\",\"mira-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000)+\"@example.test\");"
-          }
-        },
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); }); pm.test(\"Capture generated profile ID\", function () { var id=Number(pm.response.json().id); pm.expect(id).to.be.greaterThan(0); pm.collectionVariables.set(\"profileId\", id); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "02 Duplicate email returns conflict",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"name\":\"Duplicate\",\"email\":\"{{testEmail}}\",\"bio\":\"Duplicate check\",\"tags\":[]}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 409 for duplicate email\", function () { pm.response.to.have.status(409); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "03 List profiles",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Profiles response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "04 Get profile",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "{{profileId}}"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Returned profile ID matches profileId\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "05 Replace profile",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "{{profileId}}"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"name\":\"Mira Sen\",\"email\":\"{{testEmail}}\",\"bio\":\"Independent documentary filmmaker\",\"tags\":[\"documentary\"]}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PUT preserves the profile ID\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "06 Patch profile",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "{{profileId}}"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"name\":\"Mira Sen Updated\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PATCH changes the name and preserves omitted bio\", function () { pm.expect(pm.response.json().name).to.eql(\"Mira Sen Updated\"); pm.expect(pm.response.json().bio).to.eql(\"Independent documentary filmmaker\"); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "07 Search profiles exact tag ignoring case",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "search"
-          ],
-          "query": [
-            {
-              "key": "tag",
-              "value": "DoCuMeNtArY"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Case-insensitive exact profile tag has results\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "08 Search profiles with no matches",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/search?tag=no-such-tag",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "search"
-          ],
-          "query": [
-            {
-              "key": "tag",
-              "value": "no-such-tag"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"No profile tag matches returns an empty array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty; });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "09 Invalid profile input",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"name\":\"\",\"email\":\"invalid-email\",\"bio\":\"bad\",\"tags\":[\"documentary\"]}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 400 for invalid profile\", function () { pm.response.to.have.status(400); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "10 Missing profile",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/profiles/99999999",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "profiles",
-            "99999999"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 404 for missing profile\", function () { pm.response.to.have.status(404); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "11 Create film entry",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"Short documentary about an evening market\",\"tags\":[\"short-film\"],\"ownerId\":{{profileId}}}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); }); pm.test(\"Capture generated film ID and verify owner ID\", function () { var body=pm.response.json(); var id=Number(body.id); pm.expect(id).to.be.greaterThan(0); pm.expect(Number(body.ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); pm.collectionVariables.set(\"filmId\", id); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "12 List film entries",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Film entries response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "13 Get film entry",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "{{filmId}}"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Returned film ID matches filmId\", function () { pm.expect(Number(pm.response.json().id)).to.eql(Number(pm.collectionVariables.get(\"filmId\"))); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "14 Replace film entry",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "{{filmId}}"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"Short documentary about an evening market\",\"tags\":[\"short-film\"],\"ownerId\":{{profileId}}}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PUT preserves film ID and owner ID\", function () { var body=pm.response.json(); pm.expect(Number(body.id)).to.eql(Number(pm.collectionVariables.get(\"filmId\"))); pm.expect(Number(body.ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "15 Patch film entry",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/{{filmId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "{{filmId}}"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"title\":\"Night Market Updated\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"PATCH changes title and preserves omitted fields\", function () { pm.expect(pm.response.json().title).to.eql(\"Night Market Updated\"); pm.expect(pm.response.json().synopsis).to.eql(\"Short documentary about an evening market\"); pm.expect(Number(pm.response.json().ownerId)).to.eql(Number(pm.collectionVariables.get(\"profileId\"))); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "16 Search film entries exact tag ignoring case",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/search?tag=SHORT-FILM",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "search"
-          ],
-          "query": [
-            {
-              "key": "tag",
-              "value": "SHORT-FILM"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Case-insensitive exact film tag has results\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.not.empty; });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "17 Search films with no matches",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/search?tag=no-such-tag",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "search"
-          ],
-          "query": [
-            {
-              "key": "tag",
-              "value": "no-such-tag"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"No film tag matches returns an empty array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty; });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "18 Find films by existing owner",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/by-owner/{{profileId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "by-owner",
-            "{{profileId}}"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); }); pm.test(\"Owner response includes a film for profileId\", function () { var ownerId=Number(pm.collectionVariables.get(\"profileId\")); pm.expect(pm.response.json().some(function (film) { return Number(film.ownerId) === ownerId; })).to.eql(true); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "19 Unknown owner lookup",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/by-owner/99999999",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "by-owner",
-            "99999999"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 404 for unknown owner\", function () { pm.response.to.have.status(404); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "20 Invalid film input",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"title\":\"\",\"synopsis\":\"bad\",\"tags\":[\"short-film\"],\"ownerId\":0}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 400 for invalid film\", function () { pm.response.to.have.status(400); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "21 Unknown owner on create",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings"
-          ],
-          "query": []
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\"title\":\"Night Market\",\"synopsis\":\"unknown owner\",\"tags\":[\"short-film\"],\"ownerId\":99999999}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 404 for unknown owner on create\", function () { pm.response.to.have.status(404); });"
-          }
-        }
-      ]
-    },
-    {
-      "name": "22 Missing film",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/listings/99999999",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "listings",
-            "99999999"
-          ],
-          "query": []
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": "pm.test(\"HTTP 404 for missing film\", function () { pm.response.to.have.status(404); });"
-          }
-        }
-      ]
-    }
-  ],
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "testEmail",
+      "value": ""
     },
     {
       "key": "profileId",
@@ -797,8 +22,2257 @@
       "value": ""
     },
     {
-      "key": "testEmail",
+      "key": "runTag",
       "value": ""
+    },
+    {
+      "key": "pageOwnerId",
+      "value": ""
+    },
+    {
+      "key": "pageFilmA",
+      "value": ""
+    },
+    {
+      "key": "pageFilmB",
+      "value": ""
+    },
+    {
+      "key": "missingProfileId",
+      "value": "9223372036854775000"
+    },
+    {
+      "key": "missingFilmId",
+      "value": "9223372036854774999"
+    },
+    {
+      "key": "missingOwnerId",
+      "value": "9223372036854774998"
+    },
+    {
+      "key": "missingTag",
+      "value": "no-such-tag-{{runTag}}"
+    },
+    {
+      "key": "longTag",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "item": [
+    {
+      "name": "Profiles",
+      "item": [
+        {
+          "name": "Create profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Mira Sen\",\"email\":\"{{testEmail}}\",\"bio\":\"Independent documentary filmmaker\",\"tags\":[\"documentary\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.collectionVariables.set(\"testEmail\",\"mira-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000)+\"@example.test\");"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\nconst j=pm.response.json();pm.collectionVariables.set(\"profileId\",j.id);pm.test(\"created profile fields\",()=>pm.expect(j).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));\npm.test(\"Profile DTO fields\",()=>pm.expect(j).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate email returns conflict",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Duplicate\",\"email\":\"{{testEmail}}\",\"bio\":\"Duplicate profile check\",\"tags\":[]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(409);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List profiles (default page)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Default pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(0);pm.expect(j.size).to.eql(10);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\npm.test(\"profile response\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Mira Sen Updated\",\"email\":\"{{testEmail}}\",\"bio\":\"Updated documentary biography\",\"tags\":[\"documentary\",\"short-film\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\npm.test(\"Profile DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bio\":\"Patched documentary biography\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\npm.test(\"Profile DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search profiles exact tag",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "DoCuMeNtArY"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search profiles with no matches",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag={{missingTag}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{missingTag}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.collectionVariables.set(\"missingTag\",\"no-match-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000));"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"empty result metadata\",()=>{const j=pm.response.json();pm.expect(j.content).to.be.empty;pm.expect(j.totalElements).to.eql(0);pm.expect(j.totalPages).to.eql(0);pm.expect(j.first).to.eql(true);pm.expect(j.last).to.eql(true);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{missingProfileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{missingProfileId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(404);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Listings",
+      "item": [
+        {
+          "name": "Create film entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Night Market\",\"synopsis\":\"Short documentary about an evening market\",\"tags\":[\"short-film\"],\"ownerId\":\"{{profileId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\npm.collectionVariables.set(\"filmId\",pm.response.json().id);\npm.test(\"Listing DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"title\",\"synopsis\",\"tags\",\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List film entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Default pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(0);pm.expect(j.size).to.eql(10);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get film entry",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace film entry",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Night Market Updated\",\"synopsis\":\"Replacement film synopsis\",\"tags\":[\"short-film\"],\"ownerId\":\"{{profileId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\npm.test(\"Listing DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"title\",\"synopsis\",\"tags\",\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch film entry",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Night Market Patched\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\npm.test(\"Listing DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"title\",\"synopsis\",\"tags\",\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search film entries exact tag",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag=SHORT-FILM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "SHORT-FILM"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search films with no matches",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag={{missingTag}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{missingTag}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"empty result metadata\",()=>{const j=pm.response.json();pm.expect(j.content).to.be.empty;pm.expect(j.totalElements).to.eql(0);pm.expect(j.totalPages).to.eql(0);pm.expect(j.first).to.eql(true);pm.expect(j.last).to.eql(true);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find films by existing owner",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/by-owner/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "by-owner",
+                "{{profileId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown owner lookup",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/by-owner/{{missingOwnerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "by-owner",
+                "{{missingOwnerId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(404);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing film",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{missingFilmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{missingFilmId}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(404);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pagination",
+      "item": [
+        {
+          "name": "Create pagination profile A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Page Owner A\",\"email\":\"{{pageEmailA}}\",\"bio\":\"Generated pagination fixture profile\",\"tags\":[\"{{runTag}}\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.collectionVariables.set(\"runTag\",\"run-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000));pm.collectionVariables.set(\"pageEmailA\",\"page-a-\"+Date.now()+\"@example.test\");pm.collectionVariables.set(\"pageEmailB\",\"page-b-\"+Date.now()+\"@example.test\");"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\npm.collectionVariables.set(\"pageOwnerId\",pm.response.json().id);\npm.test(\"Profile DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create pagination profile B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Page Owner B\",\"email\":\"{{pageEmailB}}\",\"bio\":\"Generated pagination fixture profile\",\"tags\":[\"{{runTag}}\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\npm.test(\"Profile DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"name\",\"email\",\"bio\",\"tags\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create pagination film A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Page Film A\",\"synopsis\":\"Generated pagination fixture film A\",\"tags\":[\"{{runTag}}\"],\"ownerId\":\"{{pageOwnerId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\npm.collectionVariables.set(\"pageFilmA\",pm.response.json().id);\npm.test(\"Listing DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"title\",\"synopsis\",\"tags\",\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create pagination film B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Page Film B\",\"synopsis\":\"Generated pagination fixture film B\",\"tags\":[\"{{runTag}}\"],\"ownerId\":\"{{pageOwnerId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));\npm.collectionVariables.set(\"pageFilmB\",pm.response.json().id);\npm.test(\"Listing DTO fields\",()=>pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"title\",\"synopsis\",\"tags\",\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profiles default pagination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Default pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(0);pm.expect(j.size).to.eql(10);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profiles custom pagination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?page=1&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Requested pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(1);pm.expect(j.size).to.eql(1);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profiles matching generated tag page 0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag={{runTag}}&page=0&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"generated profile total\",()=>pm.expect(pm.response.json().totalElements).to.eql(2));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profiles matching generated tag page 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag={{runTag}}&page=1&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"second generated profile\",()=>{const j=pm.response.json();pm.expect(j.totalElements).to.eql(2);pm.expect(j.content).to.have.length(1);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profiles out of range preserves totals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag={{runTag}}&page=99&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "99"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"out of range keeps totals\",()=>{const j=pm.response.json();pm.expect(j.content).to.be.empty;pm.expect(j.totalElements).to.eql(2);pm.expect(j.totalPages).to.eql(2);pm.expect(j.first).to.eql(false);pm.expect(j.last).to.eql(true);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative page rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?page=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "-1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has page\",()=>pm.expect(j.errors).to.have.property(\"page\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Size zero rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?size=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has size\",()=>pm.expect(j.errors).to.have.property(\"size\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Size 101 rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has size\",()=>pm.expect(j.errors).to.have.property(\"size\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings default pagination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Default pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(0);pm.expect(j.size).to.eql(10);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings custom pagination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?page=1&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"Requested pagination values\",()=>{const j=pm.response.json();pm.expect(j.page).to.eql(1);pm.expect(j.size).to.eql(1);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings tag page 0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag={{runTag}}&page=0&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"generated listing total\",()=>pm.expect(pm.response.json().totalElements).to.eql(2));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings tag page 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag={{runTag}}&page=1&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"second generated listing\",()=>{const j=pm.response.json();pm.expect(j.totalElements).to.eql(2);pm.expect(j.content).to.have.length(1);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings tag out of range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag={{runTag}}&page=99&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "tag",
+                  "value": "{{runTag}}"
+                },
+                {
+                  "key": "page",
+                  "value": "99"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"out of range keeps totals\",()=>{const j=pm.response.json();pm.expect(j.content).to.be.empty;pm.expect(j.totalElements).to.eql(2);pm.expect(j.totalPages).to.eql(2);pm.expect(j.first).to.eql(false);pm.expect(j.last).to.eql(true);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings owner page 0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/by-owner/{{pageOwnerId}}?page=0&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "by-owner",
+                "{{pageOwnerId}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"owner total\",()=>pm.expect(pm.response.json().totalElements).to.eql(2));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings owner page 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/by-owner/{{pageOwnerId}}?page=1&size=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "by-owner",
+                "{{pageOwnerId}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));\nconst j=pm.response.json(); pm.test(\"Page response fields\",()=>{pm.expect(j.content).to.be.an(\"array\");[\"page\",\"size\",\"totalElements\",\"totalPages\"].forEach(k=>pm.expect(j[k]).to.be.a(\"number\"));pm.expect(j.first).to.be.a(\"boolean\");pm.expect(j.last).to.be.a(\"boolean\");});\npm.test(\"IDs ascending\",()=>{const ids=j.content.map(x=>x.id);pm.expect(ids).to.eql([...ids].sort((a,b)=>a-b));});\npm.test(\"owner second page\",()=>{const j=pm.response.json();pm.expect(j.totalElements).to.eql(2);pm.expect(j.content).to.have.length(1);});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings negative page rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?page=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "-1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has page\",()=>pm.expect(j.errors).to.have.property(\"page\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings size zero rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?size=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has size\",()=>pm.expect(j.errors).to.have.property(\"size\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listings size 101 rejected",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has size\",()=>pm.expect(j.errors).to.have.property(\"size\"));"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "Invalid profile create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"\",\"email\":\"bad\",\"bio\":\"x\",\"tags\":[\" \"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has name\",()=>pm.expect(j.errors).to.have.property(\"name\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid profile replace",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"x\",\"email\":\"bad\",\"bio\":\"tiny\",\"tags\":[\"{{longTag}}\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has email\",()=>pm.expect(j.errors).to.have.property(\"email\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid profile patch",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"x\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has name\",()=>pm.expect(j.errors).to.have.property(\"name\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Null profile name patch rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has name\",()=>pm.expect(j.errors).to.have.property(\"name\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid listing create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"x\",\"synopsis\":\"tiny\",\"tags\":[\" \"],\"ownerId\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has title\",()=>pm.expect(j.errors).to.have.property(\"title\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid listing replace",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"x\",\"synopsis\":\"tiny\",\"tags\":[],\"ownerId\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has title\",()=>pm.expect(j.errors).to.have.property(\"title\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid listing patch",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"x\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has title\",()=>pm.expect(j.errors).to.have.property(\"title\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Null listing owner patch rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{filmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{filmId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ownerId\":null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has ownerId\",()=>pm.expect(j.errors).to.have.property(\"ownerId\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown owner on create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Unknown Owner Film\",\"synopsis\":\"A valid synopsis\",\"tags\":[],\"ownerId\":\"{{missingOwnerId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(404);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid page type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?page=not-a-number",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "not-a-number"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(400);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});\npm.test(\"Error has page\",()=>pm.expect(j.errors).to.have.property(\"page\"));"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing required search tag",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "search"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));\nconst j=pm.response.json();\npm.test(\"Error response has exactly four fields\",()=>pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\"));\npm.test(\"Missing tag is identified\",()=>{pm.expect(j.errors).to.have.property(\"tag\");pm.expect(j.errors.tag).to.be.a(\"string\").and.not.empty;});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported method",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 405\",()=>pm.response.to.have.status(405));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(405);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unsupported media type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "<profile/>",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": "pm.test(\"HTTP 415\",()=>pm.response.to.have.status(415));\nconst j=pm.response.json(); pm.test(\"Error response shape\",()=>{pm.expect(j).to.have.keys(\"status\",\"message\",\"path\",\"errors\");pm.expect(j.status).to.eql(415);pm.expect(j.message).to.be.a(\"string\");pm.expect(j.path).to.be.a(\"string\");pm.expect(j.errors).to.be.an(\"object\");});"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
